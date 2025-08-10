@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interactive Filling Line - Prototype</title>
+  <style>
+    :root{ --bg:#f6f8fa; --panel:#ffffff; --accent:#2b6cb0 }
+    body{font-family: Arial, Helvetica, sans-serif; background:var(--bg); margin:0; padding:20px; direction:rtl}
+    .container{max-width:1200px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:#444}
+    .board{background:var(--panel);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    /* SVG layout */
+    svg{width:100%;height:520px}
+    .machine{cursor:pointer}
+    .machine rect{fill:#e9eef6;stroke:#b6c6e0;stroke-width:2}
+    .machine-label{font-size:14px;fill:#17325a}
+    .icon{cursor:pointer}
+    .icon-circle{stroke:#333;stroke-width:1}
+    /* tooltip */
+    .tooltip{position:absolute;background:#111;color:#fff;padding:8px 10px;border-radius:6px;font-size:13px;pointer-events:none;opacity:0;transform:translate(-50%,-120%);transition:opacity .12s}
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center}
+    .modal{background:#fff;padding:18px;border-radius:10px;max-width:420px;width:90%;box-shadow:0 10px 30px rgba(0,0,0,0.2)}
+    .modal h3{margin-top:0}
+    .close-btn{background:#eee;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
+    .icons-legend{display:flex;gap:8px;align-items:center;margin-top:10px}
+    .legend-item{display:flex;gap:6px;align-items:center}
+    .dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+    .dot.red{background:#e53e3e}
+    .dot.green{background:#2f855a}
+    .dot.blue{background:#2b6cb0}
+    .dot.black{background:#111}
+    footer{margin-top:12px;color:#666;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>مخطط خط التعبئة — نموذج تفاعلي</h1>
+        <p class="lead">اضغط على أي ماكينة لترى تفاصيلها، ولكل ماكينة 4 أيقونات تفاعل (أحمر، أخضر، أزرق، أسود).</p>
+      </div>
+      <div>
+        <small>نسخة أولية — يمكن تخصيصها لاحقًا</small>
+      </div>
+    </header>
+
+    <div class="board">
+      <!-- Tooltip element -->
+      <div id="tooltip" class="tooltip"></div>
+
+      <!-- SVG schematic -->
+      <svg id="layout" viewBox="0 0 1200 520" xmlns="http://www.w3.org/2000/svg">
+        <!-- Conveyor line -->
+        <path d="M60 260 H1140" stroke="#c0c6d6" stroke-width="22" stroke-linecap="round" fill="none"/>
+
+        <!-- Machines: we'll place 5 machines along the line -->
+        <!-- Machine 1 -->
+        <g class="machine" data-name="Washer" transform="translate(120,160)">
+          <rect x="0" y="0" width="160" height="120" rx="10"/>
+          <text x="80" y="68" text-anchor="middle" class="machine-label">غسالة زجاجات</text>
+          <!-- icons group -->
+          <g class="icons" transform="translate(172,6)">
+            <g class="icon" data-color="red" data-action="fault" transform="translate(0,0)">
+              <circle class="icon-circle" cx="12" cy="12" r="12" fill="#e53e3e"/>
+            </g>
+            <g class="icon" data-color="green" data-action="status" transform="translate(40,0)">
+              <circle class="icon-circle" cx="12" cy="12" r="12" fill="#2f855a"/>
+            </g>
+            <g class="icon" data-color="blue" data-action="settings" transform="translate(80,0)">
+              <circle class="icon-circle" cx="12" cy="12" r="12" fill="#2b6cb0"/>
+            </g>
+            <g class="icon" data-color="black" data-action="history" transform="translate(120,0)">
+              <circle class="icon-circle" cx="12" cy="12" r="12" fill="#111"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- Machine 2 -->
+        <g class="machine" data-name="Filler" transform="translate(320,130)">
+          <rect x="0" y="0" width="200" height="180" rx="10"/>
+          <text x="100" y="95" text-anchor="middle" class="machine-label">ماكينة التعبئة</text>
+          <g class="icons" transform="translate(208,12)">
+            <g class="icon" data-color="red" data-action="fault" transform="translate(0,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#e53e3e"/></g>
+            <g class="icon" data-color="green" data-action="status" transform="translate(40,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2f855a"/></g>
+            <g class="icon" data-color="blue" data-action="settings" transform="translate(80,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2b6cb0"/></g>
+            <g class="icon" data-color="black" data-action="history" transform="translate(120,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#111"/></g>
+          </g>
+        </g>
+
+        <!-- Machine 3 -->
+        <g class="machine" data-name="Capper" transform="translate(600,160)">
+          <rect x="0" y="0" width="160" height="120" rx="10"/>
+          <text x="80" y="68" text-anchor="middle" class="machine-label">ماكينة الغلق</text>
+          <g class="icons" transform="translate(172,6)">
+            <g class="icon" data-color="red" data-action="fault" transform="translate(0,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#e53e3e"/></g>
+            <g class="icon" data-color="green" data-action="status" transform="translate(40,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2f855a"/></g>
+            <g class="icon" data-color="blue" data-action="settings" transform="translate(80,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2b6cb0"/></g>
+            <g class="icon" data-color="black" data-action="history" transform="translate(120,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#111"/></g>
+          </g>
+        </g>
+
+        <!-- Machine 4 -->
+        <g class="machine" data-name="Labeler" transform="translate(820,130)">
+          <rect x="0" y="0" width="200" height="180" rx="10"/>
+          <text x="100" y="95" text-anchor="middle" class="machine-label">ماكينة الملصقات</text>
+          <g class="icons" transform="translate(208,12)">
+            <g class="icon" data-color="red" data-action="fault" transform="translate(0,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#e53e3e"/></g>
+            <g class="icon" data-color="green" data-action="status" transform="translate(40,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2f855a"/></g>
+            <g class="icon" data-color="blue" data-action="settings" transform="translate(80,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2b6cb0"/></g>
+            <g class="icon" data-color="black" data-action="history" transform="translate(120,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#111"/></g>
+          </g>
+        </g>
+
+        <!-- Machine 5 -->
+        <g class="machine" data-name="Packager" transform="translate(1020,160)">
+          <rect x="0" y="0" width="140" height="120" rx="10"/>
+          <text x="70" y="68" text-anchor="middle" class="machine-label">ماكينة التغليف</text>
+          <g class="icons" transform="translate(152,6)">
+            <g class="icon" data-color="red" data-action="fault" transform="translate(0,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#e53e3e"/></g>
+            <g class="icon" data-color="green" data-action="status" transform="translate(40,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2f855a"/></g>
+            <g class="icon" data-color="blue" data-action="settings" transform="translate(80,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#2b6cb0"/></g>
+            <g class="icon" data-color="black" data-action="history" transform="translate(120,0)"><circle class="icon-circle" cx="12" cy="12" r="12" fill="#111"/></g>
+          </g>
+        </g>
+
+      </svg>
+
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <div class="icons-legend">
+          <div class="legend-item"><span class="dot red"></span> عطل / Fault</div>
+          <div class="legend-item"><span class="dot green"></span> حالة / Status</div>
+          <div class="legend-item"><span class="dot blue"></span> إعدادات / Settings</div>
+          <div class="legend-item"><span class="dot black"></span> تاريخ / History</div>
+        </div>
+        <div>
+          <button id="exportBtn" class="close-btn">حفظ كصفحة (Download HTML)</button>
+        </div>
+      </div>
+
+    </div>
+
+    <footer>للنشر على الويب: ارفع الملف <code>index.html</code> على GitHub Pages أو Netlify أو أي استضافة ثابتة.</footer>
+  </div>
+
+  <!-- Modal / Backdrop -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle">عنوان الماكينة</h3>
+      <p id="modalBody">معلومات عن الماكينة ستعرض هنا عند الضغط على أي أيقونة.</p>
+      <div style="text-align:left;margin-top:12px"><button id="closeModal" class="close-btn">اغلاق</button></div>
+    </div>
+  </div>
+
+  <script>
+    // Simple interactivity: hover tooltip for machines; click icons to open modal with action
+    const svg = document.getElementById('layout');
+    const tooltip = document.getElementById('tooltip');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const closeModal = document.getElementById('closeModal');
+    const exportBtn = document.getElementById('exportBtn');
+
+    // Helper to get screen coordinates of an SVG point
+    function svgPoint(clientX, clientY){
+      const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+      return pt;
+    }
+
+    // Tooltip show/hide
+    document.querySelectorAll('.machine').forEach(m => {
+      m.addEventListener('mousemove', (ev) => {
+        const name = m.getAttribute('data-name') || 'ماكينة';
+        tooltip.style.left = ev.pageX + 'px';
+        tooltip.style.top = (ev.pageY - 18) + 'px';
+        tooltip.innerText = name;
+        tooltip.style.opacity = 1;
+      });
+      m.addEventListener('mouseleave', () => { tooltip.style.opacity = 0; });
+    });
+
+    // Icons click handling
+    document.querySelectorAll('.icon').forEach(ic => {
+      ic.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const action = ic.getAttribute('data-action');
+        const color = ic.getAttribute('data-color');
+        // find parent machine
+        const machine = ic.closest('.machine');
+        const mname = machine ? machine.getAttribute('data-name') : 'ماكينة';
+        modalTitle.innerText = mname + ' — ' + (action === 'fault' ? 'عطل' : action);
+        modalBody.innerHTML = `<strong>اللون:</strong> ${color}<br><strong>الإجراء:</strong> ${action}<br><br>هنا تقدر تضيف أي تفاصيل أو ربط لواجهة تحكم حقيقية.`;
+        modalBackdrop.style.display = 'flex';
+      });
+    });
+
+    // clicking machine (not the icons) can open quick info
+    document.querySelectorAll('.machine').forEach(m => {
+      m.addEventListener('click', (ev) => {
+        if (ev.target.closest('.icon')) return; // ignore if clicked icon
+        const name = m.getAttribute('data-name') || 'ماكينة';
+        modalTitle.innerText = name;
+        modalBody.innerText = 'معلومات عامة عن ' + name + '. اضغط على أي أيقونة للاجراءات المتقدمة.';
+        modalBackdrop.style.display = 'flex';
+      });
+    });
+
+    closeModal.addEventListener('click', ()=> modalBackdrop.style.display='none');
+    modalBackdrop.addEventListener('click', (e)=>{ if(e.target===modalBackdrop) modalBackdrop.style.display='none'; });
+
+    // Export current HTML to file for easy download/publishing
+    exportBtn.addEventListener('click', ()=>{
+      const html = '<!doctype html>\\n' + document.documentElement.outerHTML;
+      const blob = new Blob([html], {type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'filling_line_prototype.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Small accessibility: keyboard close
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') modalBackdrop.style.display='none'; });
+  </script>
+</body>
+</html>
